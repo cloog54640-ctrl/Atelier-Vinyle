@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Atelier vinyle 3D</title>
+<meta name="claude:search" content="Un atelier qui transforme une phrase en disque façon vinyle à imprimer en 3D. On tape la phrase, elle est dite par une voix de synthèse, enregistrée ou importée, gravée en sillon et écrite en relief sur l'étiquette, puis on télécharge le STL. Grand disque en 3D sur fond corail avec panneau de réglages. Générateur de disque, vinyl record STL maker.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1d1010);--ink:light-dark(#1c1214,#ffeee8);--stage:light-dark(#ff7a59,#5a1f16);--line:light-dark(#1c121433,#ffeee833);--soft:light-dark(#ffe6de,#3a1a15);--btn:light-dark(#1c1214,#ffeee8);--btnt:light-dark(#fff,#1d1010)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-weight:800;line-height:1.05;margin:0;text-wrap:balance}p{margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:44px;padding:8px 16px;border:1.5px solid var(--ink);background:none;border-radius:22px;cursor:pointer;font-weight:500}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid #2f6bff;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(340px,1fr);min-height:100vh}
+#stage{background:var(--stage);position:sticky;top:0;height:100vh;color:#1c1214}
+:root[data-theme=dark] #stage{color:#ffeee8}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) #stage{color:#ffeee8}}
+#stage h1{position:absolute;left:24px;top:22px;font-size:clamp(30px,3.6vw,48px);pointer-events:none}
+#cv{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#views{position:absolute;left:24px;right:24px;bottom:20px;display:flex;flex-wrap:wrap;gap:8px}
+#views button{background:#1c1214;color:#fff;border-color:#1c1214}
+#views button[aria-pressed=true]{background:#fff;color:#1c1214;border-color:#fff}
+#panel{padding:26px clamp(18px,2.6vw,36px) 36px;display:grid;gap:22px;align-content:start}
+@media(max-width:860px){main{display:block}#stage{position:relative;height:min(62vh,560px)}#stage h1{left:16px;top:14px}#views{left:16px;right:16px;bottom:12px}#panel{padding:22px 16px 32px}#views{gap:6px}#views button{padding:8px 11px;font-size:15px}}
+</style>
+<main>
+<section id="stage" aria-label="Aperçu du disque"><canvas id="cv" role="img" aria-label="Disque en 3D, à faire tourner au doigt ou à la souris"></canvas><h1>Atelier vinyle 3D</h1>
+<div id="views"><button data-v="all" aria-pressed="true">Disque entier</button><button data-v="groove" aria-pressed="false">Sillon de près</button><button data-v="label" aria-pressed="false">Étiquette</button></div></section>
+<style>
+#panel label,.lab{font-weight:500;display:block;margin-bottom:6px}
+textarea,input[type=text],input[type=number],select{width:100%;padding:10px 12px;border:1.5px solid var(--ink);border-radius:10px;background:var(--bg);min-height:46px}
+textarea{font-size:22px;font-weight:500;line-height:1.25;resize:vertical;display:block}
+fieldset{border:0;padding:0;margin:0}legend{font-weight:500;padding:0;margin-bottom:6px}
+.seg{display:flex;border:1.5px solid var(--ink);border-radius:22px;overflow:hidden}
+.seg label{flex:1;margin:0!important;text-align:center;cursor:pointer;position:relative}
+.seg input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.seg span{display:block;padding:9px 6px;min-height:44px}
+.seg input:checked+span{background:var(--btn);color:var(--btnt)}.seg input:focus-visible+span{outline:3px solid #2f6bff;outline-offset:-4px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.row{display:flex;flex-wrap:wrap;gap:8px}
+.note{font-size:14px;margin-top:8px}input[type=range]{width:100%;height:32px;accent-color:#e2492a;margin:0}
+input[type=color]{width:100%;height:46px;padding:4px;border:1.5px solid var(--ink);border-radius:10px;background:none}
+details{border-top:1.5px solid var(--line);border-bottom:1.5px solid var(--line)}summary{padding:12px 0;font-weight:500;cursor:pointer}details>div{padding-bottom:18px}
+#facts{background:var(--soft);border-radius:14px;padding:16px 18px;display:grid;gap:10px}
+#facts dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px;margin:0}dt{font-size:14px}dd{margin:0;font-weight:800;font-size:20px;line-height:1.2}
+#go{background:#e2492a;border-color:#e2492a;color:#fff;font-size:19px;font-weight:800;min-height:56px;border-radius:28px;width:100%;background:#c93a1c;border-color:#c93a1c}
+#msg:empty,#warn:empty{display:none}#warn{font-weight:500}
+.check{display:flex!important;gap:10px;align-items:center;min-height:44px;margin:0!important}.check input{width:22px;height:22px;accent-color:#e2492a}
+</style>
+<section id="panel">
+<div><label for="phrase">Votre phrase</label><textarea id="phrase" rows="2" maxlength="160">Bonjour tu vas bien</textarea></div>
+<fieldset><legend>Voix gravée dans le sillon</legend><div class="seg">
+<label><input type="radio" name="src" id="src-tts" value="tts" checked><span>Synthèse</span></label><label><input type="radio" name="src" id="src-own" value="own"><span>Ma voix</span></label></div>
+<div id="tts" class="two" style="margin-top:12px"><div><label for="speed">Débit</label><input type="range" id="speed" min="80" max="220" value="130"></div><div><label for="pitch">Hauteur</label><input type="range" id="pitch" min="10" max="90" value="45"></div></div>
+<div id="own" hidden style="margin-top:12px"><div class="row"><button id="rec">Enregistrer</button><button id="imp">Importer un son</button><input type="file" id="file" accept="audio/*,video/mp4,video/webm" hidden></div><p class="note" id="ownmsg">Dites la phrase, ou choisissez un fichier audio.</p></div>
+<div class="row" style="margin-top:12px"><button id="play1">Écouter la voix</button><button id="play2">Écouter le rendu estimé</button></div><audio id="player" controls hidden style="width:100%;margin-top:12px;display:block"></audio><p class="note" id="sndmsg" role="status"></p></fieldset>
+<fieldset><legend>Type de disque</legend><div class="seg"><label><input type="radio" name="mode" id="mode-play" value="play" checked><span>Pour platine</span></label><label><input type="radio" name="mode" id="mode-deco" value="deco"><span>Décoratif</span></label></div><p class="note" id="modemsg"></p></fieldset>
+<div class="two">
+<div><label for="diam">Diamètre</label><select id="diam"><option value="175">17,5 cm</option><option value="200">20 cm</option><option value="250" selected>25 cm (A1)</option><option value="300">30 cm (A2L)</option></select></div>
+<div><label for="rpm">Vitesse</label><select id="rpm"><option value="33.333">33 tours</option><option value="45">45 tours</option><option value="78" selected>78 tours</option></select></div>
+<div><label for="noz">Buse</label><select id="noz"><option value="0.2">0,2 mm (net)</option><option value="0.4" selected>0,4 mm</option></select></div>
+<div><label for="rep">Répéter le message</label><select id="rep"><option value="1">1 fois</option><option value="2">2 fois</option><option value="3" selected>3 fois</option><option value="5">5 fois</option><option value="99">Tout le disque</option></select></div></div>
+<details><summary>Étiquette, couleurs et dimensions</summary><div class="two">
+<div><label for="sub">Texte du bas</label><input type="text" id="sub" maxlength="40" value="Face A"></div>
+<div><label for="font">Écriture</label><select id="font"><option value="sans">Bâton</option><option value="round">Ronde</option><option value="serif">Classique</option><option value="cond">Affiche</option></select></div>
+<div><label for="cd">Couleur du disque</label><input type="color" id="cd" value="#1b1a1e"></div><div><label for="ct">Couleur du texte</label><input type="color" id="ct" value="#ffd34d"></div>
+<div><label for="thick">Épaisseur (mm)</label><input type="number" id="thick" min="1.6" max="5" step="0.2" value="2.4"></div><div><label for="relief">Relief du texte (mm)</label><input type="number" id="relief" min="0.2" max="2" step="0.1" value="0.6"></div>
+<div><label for="hole">Trou central (mm)</label><input type="number" id="hole" min="0" max="40" step="0.1" value="7.4"></div><div><label class="check" for="fill" style="margin-top:28px!important"><input type="checkbox" id="fill" checked>Finir en sillons lisses</label></div></div></details>
+<div id="facts"><dl id="dl"></dl><p id="verdict"></p><p id="warn" role="status"></p></div>
+<div><button id="go">Télécharger le STL</button><div class="row" style="margin-top:10px"><button id="go1">Disque seul</button><button id="go2">Texte seul</button></div><p class="note" id="msg" role="status"></p></div>
+</section></main>
+<style>
+#tips{background:var(--stage);padding:clamp(32px,5vw,64px) max(5vw,16px);color:#1c1214}
+:root[data-theme=dark] #tips{color:#ffeee8}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) #tips{color:#ffeee8}}
+#tips h2{font-size:clamp(28px,3.4vw,42px);margin-bottom:24px}#tips>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:26px 40px;max-width:1240px}#tips h3{margin:0 0 4px;font-size:20px;line-height:1.2}
+</style>
+<section id="tips"><h2>Bien l'imprimer</h2><div>
+<div><h3>À plat, sillons vers le haut</h3><p>Couches de 0,08 mm, sans support ni lissage du dessus. Paroi extérieure lente : c'est elle qui trace la voix.</p></div>
+<div><h3>Texte d'une autre couleur</h3><p>Dans Bambu Studio, ajoutez un changement de filament à <b id="zc">2,4 mm</b> de hauteur : tout ce qui est au-dessus est le texte.</p></div>
+<div><h3>Protégez votre platine</h3><p>Le plastique imprimé est rugueux et peut user ou casser un diamant. Utilisez une vieille cellule, jamais la bonne.</p></div>
+<div><h3>Un son d'époque</h3><p>Une imprimante à filament ne reproduit pas les détails d'un vrai vinyle. Attendez-vous à du souffle et à une voix sourde ; une buse de 0,2 mm et 78 tours aident beaucoup.</p></div></div></section>
+<script>/* earcut (ISC, Mapbox) */!function(t,n){"object"==typeof exports&&"undefined"!=typeof module?n(exports):"function"==typeof define&&define.amd?define(["exports"],n):n((t="undefined"!=typeof globalThis?globalThis:t||self).earcut={})}(this,function(t){"use strict";const n=new Set,e=[];let r=!1;function x(t,n,e,r,x){let o=null;if(x===D(t,n,e,r)>0)for(let x=n;x<e;x+=r)o=q(x/r|0,t[x],t[x+1],o);else for(let x=e-r;x>=n;x-=r)o=q(x/r|0,t[x],t[x+1],o);return o&&S(o,o.next)&&(B(o),o=o.next),o}function o(t,e=t){const x=e===t;let o,i=t;do{o=!1,i===i.next||0!==n.size&&n.has(i)||!S(i,i.next)&&0!==P(i.prev,i,i.next)?(x||i!==e)&&(i=i.next,o=!x):((x||i===e)&&(e=i.prev),r=!0,B(i),i=i.prev,o=!0)}while(o||i!==e);return e}function i(t,n,e,x,i){i&&function(t,n,e,r){let x=t,o=0;do{x.z=k(x.x,x.y,n,e,r),b[o++]=x,x=x.next}while(x!==t);!function(t){if(t<=32){for(let n=1;n<t;n++){const t=b[n],e=t.z;let r=n-1;for(;r>=0&&b[r].z>e;)b[r+1]=b[r],r--;b[r+1]=t}return}z.length<t&&(z=new Uint32Array(t),U=new Uint32Array(t),A=new Array(t));for(let n=0;n<t;n++)z[n]=b[n].z;j(t,b,z,A,U,0),j(t,A,U,b,z,8),j(t,b,z,A,U,16),j(t,A,U,b,z,24)}(o);let i=null;for(let t=0;t<o;t++){const n=b[t];n.prevZ=i,i&&(i.nextZ=n),i=n}i.nextZ=null,b.fill(null,0,o),A.fill(null,0,o)}(t,e,x,i);let y=t,s=!1,h=!!i&&function(t){let n=t;do{if(P(n.prev,n,n.next)>=0)return!1;n=n.next}while(n!==t);return!0}(t);for(;t.prev!==t.next;){const a=t.prev,p=t.next;if(P(a,t,p)<0&&(h||(i?f(t,e,x,i):l(t))))n.push(a.i,t.i,p.i),B(t),t=p,y=p;else if(h=!1,(t=p)===y){if(r=!1,t=o(t),r){y=t;continue}if(!s){y=t=u(t,n),s=!0;continue}c(t);break}}}function l(t){const n=t.prev,e=t,r=t.next,x=n.x,o=e.x,i=r.x,l=n.y,f=e.y,u=r.y,c=Math.min(x,o,i),y=Math.min(l,f,u),s=Math.max(x,o,i),h=Math.max(l,f,u);let a=r.next;for(;a!==n;){if(a.x>=c&&a.x<=s&&a.y>=y&&a.y<=h&&(x!==a.x||l!==a.y)&&N(x,l,o,f,i,u,a.x,a.y)&&P(a.prev,a,a.next)>=0)return!1;a=a.next}return!0}function f(t,n,e,r){const x=t.prev,o=t,i=t.next,l=x.x,f=o.x,u=i.x,c=x.y,y=o.y,s=i.y,h=Math.min(l,f,u),a=Math.min(c,y,s),p=Math.max(l,f,u),v=Math.max(c,y,s),M=k(h,a,n,e,r),d=k(p,v,n,e,r);let g=t.prevZ;for(;g&&g.z>=M;){if(g.x>=h&&g.x<=p&&g.y>=a&&g.y<=v&&g!==i&&(l!==g.x||c!==g.y)&&N(l,c,f,y,u,s,g.x,g.y)&&P(g.prev,g,g.next)>=0)return!1;g=g.prevZ}let m=t.nextZ;for(;m&&m.z<=d;){if(m.x>=h&&m.x<=p&&m.y>=a&&m.y<=v&&m!==i&&(l!==m.x||c!==m.y)&&N(l,c,f,y,u,s,m.x,m.y)&&P(m.prev,m,m.next)>=0)return!1;m=m.nextZ}return!0}function u(t,n){let e=t,r=!1;do{const x=e.prev,o=e.next.next;T(x,e,e.next,o,!1)&&E(x,o)&&E(o,x)&&(n.push(x.i,e.i,o.i),B(e),B(e.next),e=t=o,r=!0),e=e.next}while(e!==t);return r?o(e):e}function c(t){let n=t;do{let t=n.next.next;for(;t!==n.prev;){if(n.i!==t.i&&O(n,t)){let r=L(n,t);return n=o(n,n.next),r=o(r,r.next),void e.push(r,n)}t=t.next}n=n.next}while(n!==t)}let y=!1;function s(t,n){return t.x-n.x||t.y-n.y||(t.next.y-t.y)/(t.next.x-t.x)-(n.next.y-n.y)/(n.next.x-n.x)}function h(t,n){const e=function(t,n){let e=n;const r=t.x,x=t.y;let o,i=-1/0;if(S(t,e))return e;for(let n=0,l=0;n<v;n++,l+=4){if(x<p[l+1]||x>p[l+3]||p[l]>r||p[l+2]<=i)continue;const f=m(n);e=w(n);do{if(S(t,e.next))return e.next;if(x<=e.y&&x>=e.next.y&&e.next.y!==e.y){const t=e.x+(x-e.y)*(e.next.x-e.x)/(e.next.y-e.y);if(t<=r&&t>i&&(i=t,o=e.x<e.next.x?e:e.next,t===r))return o}e=e.next}while(e!==f)}if(!o)return null;const l=o.x,f=o.y,u=Math.min(x,f),c=Math.max(x,f);let y=1/0;for(let n=0,s=0;n<v;n++,s+=4){if(p[s+2]<l||p[s]>r||p[s+3]<u||p[s+1]>c)continue;const h=m(n);e=w(n);do{if(r>=e.x&&e.x>=l&&r!==e.x&&N(x<f?r:i,x,l,f,x<f?i:r,x,e.x,e.y)){const n=Math.abs(x-e.y)/(r-e.x);(E(e,t)||e.y===x&&e.next.y===x&&e.next.x>r)&&(n<y||n===y&&(e.x>o.x||e.x===o.x&&Z(o,e)))&&(o=e,y=n)}e=e.next}while(e!==h)}return o}(t,n);if(!e)return n;const r=L(e,t);g(e,r.next.next),o(r.prev,r);const x=e.prev;return 0===P(x,e,t)&&(x.x-e.x)*(t.x-e.x)+(x.y-e.y)*(t.y-e.y)<0?e:o(e,e.next)}const a=16;let p=new Float64Array(0),v=0;const M=[],d=[];function g(t,n){let e=t;do{const t=v++;M[t]=e;let r=e.x,x=e.y,o=e.x,i=e.y,l=0;do{const n=e.next;e.z=t,n.x<r&&(r=n.x),n.x>o&&(o=n.x),n.y<x&&(x=n.y),n.y>i&&(i=n.y),e=n}while(++l<a&&e!==n);d[t]=e;const f=4*t;p[f]=r,p[f+1]=x,p[f+2]=o,p[f+3]=i}while(e!==n)}function m(t){let n=d[t];for(;n.prev.next!==n;)n=n.next;return d[t]=n,n}function w(t){let n=M[t];for(;n.prev.next!==n;)n=n.next;return M[t]=n,n}function Z(t,n){return P(t.prev,t,n.prev)<0&&P(n.next,t,t.next)<0}const b=[];let A=[],z=new Uint32Array(0),U=new Uint32Array(0);const I=new Uint32Array(256);function j(t,n,e,r,x,o){I.fill(0);for(let n=0;n<t;n++)I[e[n]>>>o&255]++;let i=0;for(let t=0;t<256;t++){const n=I[t];I[t]=i,i+=n}for(let i=0;i<t;i++){const t=e[i],l=I[t>>>o&255]++;r[l]=n[i],x[l]=t}}function k(t,n,e,r,x){return(t=1431655765&((t=858993459&((t=252645135&((t=16711935&((t=(t-e)*x|0)|t<<8))|t<<4))|t<<2))|t<<1))|(n=1431655765&((n=858993459&((n=252645135&((n=16711935&((n=(n-r)*x|0)|n<<8))|n<<4))|n<<2))|n<<1))<<1}function F(t){let n=t,e=t;do{(n.x<e.x||n.x===e.x&&n.y<e.y)&&(e=n),n=n.next}while(n!==t);return e}function N(t,n,e,r,x,o,i,l){return(x-i)*(n-l)>=(t-i)*(o-l)&&(t-i)*(r-l)>=(e-i)*(n-l)&&(e-i)*(o-l)>=(x-i)*(r-l)}function O(t,n){const e=S(t,n)&&P(t.prev,t,t.next)>0&&P(n.prev,n,n.next)>0;return t.next.i!==n.i&&(e||E(t,n)&&E(n,t)&&(0!==P(t.prev,t,n.prev)||0!==P(t,n.prev,n)))&&!function(t,n){const e=Math.min(t.x,n.x),r=Math.max(t.x,n.x),x=Math.min(t.y,n.y),o=Math.max(t.y,n.y);let i=t;do{const l=i.next;if(i.x>r&&l.x>r||i.x<e&&l.x<e||i.y>o&&l.y>o||i.y<x&&l.y<x)i=l;else{if(i.i!==t.i&&l.i!==t.i&&i.i!==n.i&&l.i!==n.i&&T(i,l,t,n))return!0;i=l}}while(i!==t);return!1}(t,n)&&(e||function(t,n){let e=t,r=!1;const x=(t.x+n.x)/2,o=(t.y+n.y)/2;do{const t=e.next;e.y>o!=t.y>o&&x<(t.x-e.x)*(o-e.y)/(t.y-e.y)+e.x&&(r=!r),e=t}while(e!==t);return r}(t,n))}function P(t,n,e){return(n.y-t.y)*(e.x-n.x)-(n.x-t.x)*(e.y-n.y)}function S(t,n){return t.x===n.x&&t.y===n.y}function T(t,n,e,r,x=!0){const o=P(t,n,e),i=P(t,n,r),l=P(e,r,t),f=P(e,r,n);return(o>0&&i<0||o<0&&i>0)&&(l>0&&f<0||l<0&&f>0)||!!x&&(!(0!==o||!_(t,e,n))||(!(0!==i||!_(t,r,n))||(!(0!==l||!_(e,t,r))||!(0!==f||!_(e,n,r)))))}function _(t,n,e){return n.x<=Math.max(t.x,e.x)&&n.x>=Math.min(t.x,e.x)&&n.y<=Math.max(t.y,e.y)&&n.y>=Math.min(t.y,e.y)}function E(t,n){return P(t.prev,t,t.next)<0?P(t,n,t.next)>=0&&P(t,t.prev,n)>=0:P(t,n,t.prev)<0||P(t,t.next,n)<0}function L(t,n){const e=C(t.i,t.x,t.y),r=C(n.i,n.x,n.y),x=t.next,o=n.prev;return t.next=n,n.prev=t,e.next=x,x.prev=e,r.next=e,e.prev=r,o.next=r,r.prev=o,r}function q(t,n,e,r){const x=C(t,n,e);return r?(x.next=r.next,x.prev=r,r.next.prev=x,r.next=x):(x.prev=x,x.next=x),x}function B(t){t.next.prev=t.prev,t.prev.next=t.next,t.prevZ&&(t.prevZ.nextZ=t.nextZ),t.nextZ&&(t.nextZ.prevZ=t.prevZ),y&&function(t,n){const e=4*t.z;n.x<p[e]&&(p[e]=n.x),n.y<p[e+1]&&(p[e+1]=n.y),n.x>p[e+2]&&(p[e+2]=n.x),n.y>p[e+3]&&(p[e+3]=n.y)}(t.prev,t.next)}function C(t,n,e){return{i:t,x:n,y:e,prev:null,next:null,z:0,prevZ:null,nextZ:null}}function D(t,n,e,r){let x=0;for(let o=n,i=e-r;o<e;o+=r)x+=(t[i]-t[o])*(t[o+1]+t[i+1]),i=o;return x}let G,H,J,K,Q,R=0,V=0;function W(t,n,e,r,x,o){return(e-t)*(o-n)-(r-n)*(x-t)}function X(t,n,e,r,x,o,i,l){const f=t-i,u=n-l,c=e-i,y=r-l,s=x-i,h=o-l,a=f*f+u*u,p=c*c+y*y,v=s*s+h*h,M=a+p+v;return f*(y*v-p*h)-u*(c*v-p*s)+a*(c*h-y*s)<=1e-13*M*M}function Y(t){return t-t%3+(t+1)%3}t.default=function(t,r,l=2){const f=r&&r.length,u=f?r[0]*l:t.length;n.size&&n.clear();let c=x(t,0,u,l,!0);const M=[];if(!c||c.next===c.prev)return M;let d=0,m=0,w=0;if(f&&(c=function(t,e,r,i){const l=[];for(let r=0,o=e.length;r<o;r++){const f=x(t,e[r]*i,r<o-1?e[r+1]*i:t.length,i,!1);f===f.next&&n.add(f),l.push(F(f))}l.sort(s),function(t,n){const e=Math.ceil((t+2*n)/a)+n+2;p.length<4*e&&(p=new Float64Array(4*e));v=0}(t.length/i,e.length),g(r,r),y=!0;for(let t=0;t<l.length;t++)r=h(l[t],r);return y=!1,o(r)}(t,r,c,l)),t.length>80*l){d=t[0],m=t[1];let n=d,e=m;for(let r=l;r<u;r+=l){const x=t[r],o=t[r+1];x<d&&(d=x),o<m&&(m=o),x>n&&(n=x),o>e&&(e=o)}w=Math.max(n-d,e-m),w=0!==w?32767/w:0}for(i(c,M,d,m,w);e.length;)i(e.pop(),M,d,m,w);return M},t.deviation=function(t,n,e,r){const x=n&&n.length,o=x?n[0]*e:t.length;let i=Math.abs(D(t,0,o,e));if(x)for(let r=0,x=n.length;r<x;r++){const o=n[r]*e,l=r<x-1?n[r+1]*e:t.length;i-=Math.abs(D(t,o,l,e))}let l=0;for(let n=0;n<r.length;n+=3){const x=r[n]*e,o=r[n+1]*e,i=r[n+2]*e;l+=Math.abs((t[x]-t[i])*(t[o+1]-t[x+1])-(t[x]-t[o])*(t[i+1]-t[x+1]))}if(0===l){let n=0;for(let r=0;r<t.length;r+=e)n=Math.max(n,Math.abs(t[r]),Math.abs(t[r+1]));return Math.abs(i)<=t.length*n*n*Number.EPSILON?0:1}return Math.abs((l-i)/i)},t.flatten=function(t){const n=[],e=[],r=t[0][0].length;let x=0;for(const o of t){for(const t of o)for(let e=0;e<r;e++)n.push(t[e]);x&&o.length&&e.push(x),x+=o.length}return{vertices:n,holes:e,dimensions:r}},t.refine=function(t,n,e=2){const r=t,x=r.length;if(x<6)return;let o=!1;for(let t=0,i=0;0===i&&t<x;t+=3){const x=r[t]*e,l=r[t+1]*e,f=r[t+2]*e;i=W(n[x],n[x+1],n[l],n[l+1],n[f],n[f+1]),o=i<0}!function(t){(!G||G.length<t)&&(G=new Int32Array(t));(!H||H.length<t)&&(H=new Int32Array(t));(!Q||Q.length<t)&&(Q=new Uint8Array(t));let n=1;for(;n<4*t;)n<<=1;(!J||J.length<n)&&(J=new Int32Array(n),K=new Uint32Array(n));R=n-1}(x),V++,H.fill(-1,0,x);let i=0;for(let t=0;t<x;t++){const n=r[t],e=r[Y(t)],x=n<e?n:e,o=n<e?e:n;let l=(Math.imul(x,2654435761)^Math.imul(o,2246822507))&R;for(;K[l]===V;){const n=J[l];if(-1!==n){const e=r[n],f=r[Y(n)];if(e===x&&f===o||e===o&&f===x){H[t]=n,H[n]=t,J[l]=-1,Q[n]=1,G[i++]=n;break}}l=l+1&R}K[l]!==V&&(J[l]=t,K[l]=V)}for(;i>0;){const t=G[--i];Q[t]=0;const x=H[t];if(-1===x)continue;const l=t-t%3,f=x-x%3,u=l+(t+2)%3,c=l+(t+1)%3,y=f+(x+2)%3,s=f+(x+1)%3,h=r[u],a=r[o?c:t],p=r[o?t:c],v=r[y],M=n[h*e],d=n[h*e+1],g=n[a*e],m=n[a*e+1],w=n[p*e],Z=n[p*e+1],b=n[v*e],A=n[v*e+1];if(!X(M,d,g,m,w,Z,b,A)&&W(M,d,g,m,b,A)>0&&W(M,d,b,A,w,Z)>0){r[t]=v,r[x]=h;const n=H[y],e=H[u];H[t]=n,-1!==n&&(H[n]=t),H[x]=e,-1!==e&&(H[e]=x),H[u]=y,H[y]=u,-1!==n&&0===Q[t]&&(Q[t]=1,G[i++]=t),-1!==e&&0===Q[x]&&(Q[x]=1,G[i++]=x),-1!==H[c]&&0===Q[c]&&(Q[c]=1,G[i++]=c),-1!==H[s]&&0===Q[s]&&(Q[s]=1,G[i++]=s)}}},Object.defineProperty(t,"__esModule",{value:!0})});
+</script>
+<script>{
+const $=i=>document.getElementById(i),TAU=Math.PI*2,SR=22050;
+const fr=(x,d=0)=>x.toLocaleString('fr-FR',{maximumFractionDigits:d,minimumFractionDigits:d});
+/* ---------- Maillage ---------- */
+class Mesh{
+  constructor(){this.v=new Float32Array(3e5);this.t=new Uint32Array(6e5);this.nv=0;this.nt=0}
+  p(x,y,z){let k=this.nv*3;if(k+3>this.v.length){const a=new Float32Array(this.v.length*2);a.set(this.v);this.v=a}this.v[k]=x;this.v[k+1]=y;this.v[k+2]=z;return this.nv++}
+  f(a,b,c){let k=this.nt*3;if(k+3>this.t.length){const n=new Uint32Array(this.t.length*2);n.set(this.t);this.t=n}this.t[k]=a;this.t[k+1]=b;this.t[k+2]=c;this.nt++}
+  loop(r,z,n){const s=this.nv;for(let i=0;i<n;i++){const a=i/n*TAU;this.p(r*Math.cos(a),r*Math.sin(a),z)}return{s,n}}
+  /* Relie deux cercles, du bord extérieur A au bord intérieur B, même si leur nombre de points diffère */
+  join(A,B){let i=0,j=0;while(i<A.n||j<B.n){if(j>=B.n||(i<A.n&&(i+1)*B.n<=(j+1)*A.n)){this.f(A.s+i,A.s+(i+1)%A.n,B.s+j%B.n);i++}else{this.f(A.s+i%A.n,B.s+(j+1)%B.n,B.s+j);j++}}}
+}
+/* o : R rayon, T épaisseur, hole, lab rayon étiquette, w/bot/dep profil du sillon, pitch, N points par tour, turns, r0, mod(i) décalage, fill */
+function buildDisc(o){
+  const m=new Mesh(),Q=360,{R,T,N}=o,M=o.turns*N,c=.4;
+  const rimB=m.loop(R-c,0,Q),r1=m.loop(R,c,Q),r2=m.loop(R,T-c,Q),r3=m.loop(R-c,T,Q);
+  m.join(rimB,r1);m.join(r1,r2);m.join(r2,r3);
+  const L=m.loop(o.r0+o.w/2+o.amp+.5,T,N);m.join(r3,L);
+  const S=m.nv,ramp=N/6;
+  for(let i=0;i<=M;i++){
+    const a=(i%N)/N*TAU,ca=Math.cos(a),sa=Math.sin(a),r=o.r0-o.pitch*i/N+o.mod(i),k=.25+.75*Math.min(1,i/ramp,(M-i)/ramp),z=T-o.dep*k,h=o.w/2,b=o.bot/2;
+    m.p((r+h)*ca,(r+h)*sa,T);m.p((r+b)*ca,(r+b)*sa,z);m.p((r-b)*ca,(r-b)*sa,z);m.p((r-h)*ca,(r-h)*sa,T);
+  }
+  const P=(i,k)=>S+i*4+k,quad=(a,a2,b,b2)=>{m.f(a,a2,b);m.f(a2,b2,b)};
+  for(let i=0;i<M;i++)for(let k=0;k<3;k++)quad(P(i,k),P(i+1,k),P(i,k+1),P(i+1,k+1));
+  for(let i=0;i<M-N;i++)quad(P(i,3),P(i+1,3),P(i+N,0),P(i+N+1,0));
+  for(let i=0;i<N-1;i++)quad(L.s+i,L.s+i+1,P(i,0),P(i+1,0));
+  const fan=(q,...e)=>{for(let i=0;i<e.length-1;i++)m.f(q,e[i],e[i+1])};
+  fan(L.s+N-1,L.s,P(0,0),P(0,3),P(N,0),P(N-1,0));
+  fan(P(0,0),P(0,1),P(0,2),P(0,3));fan(P(M,3),P(M,2),P(M,1),P(M,0));
+  const rEnd=o.r0-o.pitch*o.turns,E=m.loop(rEnd-o.w/2-o.amp-.15,T,N),q=M-N;
+  fan(P(q+1,3),E.s+1,E.s,P(M,3),P(M,0),P(q,3));
+  for(let i=1;i<N;i++)quad(P(q+i,3),P(q+i+1,3),E.s+i,E.s+(i+1)%N);
+  let last=E,r=rEnd-o.pitch,h=o.w/2,b=o.bot/2;
+  if(o.fill)for(;r-h>o.lab+2;r-=o.sp)for(const[x,z]of[[r+h,T],[r+b,T-o.dep],[r-b,T-o.dep],[r-h,T]]){const l=m.loop(x,z,Q);m.join(last,l);last=l}
+  const lab=m.loop(o.lab,T,Q);m.join(last,lab);
+  if(o.hole>0){const t=m.loop(o.hole/2,T,Q),u=m.loop(o.hole/2,0,Q);m.join(lab,t);m.join(t,u);m.join(u,rimB)}
+  else{const t=m.p(0,0,T),u=m.p(0,0,0);for(let i=0;i<Q;i++){m.f(lab.s+i,lab.s+(i+1)%Q,t);m.f(rimB.s+(i+1)%Q,rimB.s+i,u)}}
+  m.rEnd=rEnd;m.rIn=o.fill?o.lab+1:rEnd-o.w;return m;
+}
+/* ---------- Texte en relief : dessin, contours, extrusion ---------- */
+const FONTS={sans:'800 #px Arial,Helvetica,sans-serif',round:'800 #px "Arial Rounded MT Bold",Rubik,"Comic Sans MS",sans-serif',serif:'700 #px Georgia,"Times New Roman",serif',cond:'400 #px Impact,"Arial Narrow",sans-serif'};
+function drawLabel(txt,sub,font,lab,hole){
+  const s=Math.min(20,2200/(2*lab)),W=Math.ceil(2*lab*s)+4,cv=document.createElement('canvas');cv.width=cv.height=W;
+  const g=cv.getContext('2d',{willReadFrequently:true});g.translate(W/2,W/2);g.textAlign='center';g.textBaseline='alphabetic';
+  let min=99;
+  const arc=(t,max,span,bottom)=>{
+    t=t.trim().replace(/\s+/g,' ');if(!t)return;
+    const F=h=>FONTS[font].replace('#',h*s),out=lab-3;let h=max,w,sp,r,ch=[...t];
+    for(;h>1.2;h-=.2){g.font=F(h);sp=h*.09*s;r=bottom?(out-h*.12)*s:(out-h*.95)*s;w=ch.map(c=>g.measureText(c).width+sp);if(w.reduce((a,b)=>a+b)/r<span)break}
+    min=Math.min(min,h);const tot=w.reduce((a,b)=>a+b)/r;let a=-tot/2;
+    ch.forEach((c,i)=>{const d=w[i]/r;g.save();const m=a+d/2;if(bottom){g.rotate(-m);g.translate(0,r)}else{g.rotate(m);g.translate(0,-r)}g.fillText(c,0,0);g.restore();a+=d});
+  };
+  arc(txt,Math.min(15,(lab-hole/2-5)*.5),sub.trim()?4:5.6,false);arc(sub,Math.min(7,lab*.15),1.5,true);
+  return{d:g.getImageData(0,0,W,W).data,W,s,min};
+}
+function contours({d,W,s}){
+  const at=(x,y)=>d[(y*W+x)*4+3],nx=new Map(),I=127.5,H=(x,y)=>2*(y*W+x),V=(x,y)=>2*(y*W+x)+1;
+  for(let y=0;y<W-1;y++)for(let x=0;x<W-1;x++){
+    const a=at(x,y)>I,b=at(x+1,y)>I,c=at(x+1,y+1)>I,e=at(x,y+1)>I;if(a===b&&b===c&&c===e)continue;
+    /* on suit les arêtes traversées ; l'intérieur reste du même côté */
+    const E=[[a,b,H(x,y)],[b,c,V(x+1,y)],[c,e,H(x,y+1)],[e,a,V(x,y)]],inn=[],out=[];
+    E.forEach((q,i)=>{if(q[0]&&!q[1])out.push(i);if(!q[0]&&q[1])inn.push(i)});
+    for(const i of out){let j=i;do j=(j+1)%4;while(!inn.includes(j));nx.set(E[i][2],E[j][2])}
+  }
+  const pt=k=>{const v=k&1,q=k>>1,x=q%W,y=(q-x)/W,a=at(x,y),b=v?at(x,y+1):at(x+1,y),f=Math.min(.98,Math.max(.02,(I-a)/(b-a)));return[((v?x:x+f)+.5-W/2)/s,-((v?y+f:y)+.5-W/2)/s]};
+  const res=[];
+  while(nx.size){const st=nx.keys().next().value;let k=st;const p=[];while(nx.has(k)){p.push(pt(k));const n=nx.get(k);nx.delete(k);k=n}if(p.length>8){const q=simp(p,.025);if(q.length>2&&Math.abs(area(q))>.02)res.push(q)}}
+  return res;
+}
+const area=p=>{let s=0;for(let i=0,j=p.length-1;i<p.length;j=i++)s+=p[j][0]*p[i][1]-p[i][0]*p[j][1];return s/2};
+function simp(p,tol){
+  let far=0,d=0;p.forEach((q,i)=>{const e=Math.hypot(q[0]-p[0][0],q[1]-p[0][1]);if(e>d){d=e;far=i}});
+  const keep=new Uint8Array(p.length+1);keep[0]=keep[far]=1;const st=[[0,far],[far,p.length]],P=i=>p[i%p.length];
+  while(st.length){const[a,b]=st.pop();const A=P(a),B=P(b),l=Math.hypot(B[0]-A[0],B[1]-A[1])||1e-9;let m=0,k=-1;for(let i=a+1;i<b;i++){const e=Math.abs((B[0]-A[0])*(P(i)[1]-A[1])-(B[1]-A[1])*(P(i)[0]-A[0]))/l;if(e>m){m=e;k=i}}if(m>tol){keep[k]=1;st.push([a,k],[k,b])}}
+  return p.filter((_,i)=>keep[i]);
+}
+const inside=(q,p)=>{let r=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if((p[i][1]>q[1])!==(p[j][1]>q[1])&&q[0]<(p[j][0]-p[i][0])*(q[1]-p[i][1])/(p[j][1]-p[i][1])+p[i][0])r=!r;return r};
+function buildText(img,z0,z1){
+  const m=new Mesh(),cs=contours(img);if(!cs.length)return m;
+  const big=cs.reduce((a,b)=>Math.abs(area(a))>Math.abs(area(b))?a:b),sg=Math.sign(area(big)),outs=cs.filter(c=>area(c)*sg>0).map(p=>({p,h:[]}));
+  for(const c of cs)if(area(c)*sg<0){let best=null;for(const o of outs)if(inside(c[0],o.p)&&(!best||Math.abs(area(o.p))<Math.abs(area(best.p))))best=o;best&&best.h.push(c)}
+  for(const o of outs){
+    const rings=[o.p,...o.h].map((r,i)=>(area(r)>0)===(i===0)?r:[...r].reverse()),flat=[],hi=[];let n=0;
+    rings.forEach((r,i)=>{if(i)hi.push(n);n+=r.length;r.forEach(q=>flat.push(q[0],q[1]))});
+    const lo=m.nv;for(let i=0;i<n;i++)m.p(flat[2*i],flat[2*i+1],z0);const up=m.nv;for(let i=0;i<n;i++)m.p(flat[2*i],flat[2*i+1],z1);
+    const t=earcut.default(flat,hi);
+    for(let i=0;i<t.length;i+=3){let[a,b,c]=[t[i],t[i+1],t[i+2]];const X=k=>flat[2*k],Y=k=>flat[2*k+1];if((X(b)-X(a))*(Y(c)-Y(a))-(Y(b)-Y(a))*(X(c)-X(a))<0)[b,c]=[c,b];m.f(up+a,up+b,up+c);m.f(lo+a,lo+c,lo+b)}
+    let s=0;for(const r of rings){for(let i=0;i<r.length;i++){const a=s+i,b=s+(i+1)%r.length;m.f(lo+a,lo+b,up+b);m.f(lo+a,up+b,up+a)}s+=r.length}
+  }
+  return m;
+}
+function stl(ms){
+  const n=ms.reduce((a,m)=>a+m.nt,0),b=new ArrayBuffer(84+50*n),d=new DataView(b);d.setUint32(80,n,true);let o=84;
+  for(const m of ms)for(let i=0;i<m.nt;i++){
+    const q=[0,1,2].map(k=>{const j=m.t[i*3+k]*3;return[m.v[j],m.v[j+1],m.v[j+2]]}),[A,B,C]=q,u=[B[0]-A[0],B[1]-A[1],B[2]-A[2]],w=[C[0]-A[0],C[1]-A[1],C[2]-A[2]];
+    const N=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]],l=Math.hypot(...N)||1;
+    for(const x of N){d.setFloat32(o,x/l,true);o+=4}for(const p of q)for(const x of p){d.setFloat32(o,x,true);o+=4}o+=2;
+  }
+  return b;
+}
+/* ---------- Son ---------- */
+function biquad(x,type,f){
+  f=Math.min(f,SR*.45);const w=TAU*f/SR,c=Math.cos(w),a=Math.sin(w)/1.4142,hp=type==='hp',a0=1+a,b0=(hp?(1+c):(1-c))/2/a0,b1=(hp?-(1+c):1-c)/a0,a1=-2*c/a0,a2=(1-a)/a0;
+  const y=new Float32Array(x.length);let x1=0,x2=0,y1=0,y2=0;for(let i=0;i<x.length;i++){const v=b0*x[i]+b1*x1+b0*x2-a1*y1-a2*y2;x2=x1;x1=x[i];y2=y1;y1=v;y[i]=v}return y;
+}
+const zero=(x,t,f)=>biquad(biquad(x,t,f).reverse(),t,f).reverse();
+function level(x){const a=Float32Array.from(x,Math.abs).sort(),p=a[Math.floor(a.length*.985)]||1;return x.map(v=>Math.tanh(v/p*.9)/Math.tanh(1.8)).map(v=>Math.max(-1,Math.min(1,v)))}
+function trim(x){let m=0;for(const v of x)m=Math.max(m,Math.abs(v));const th=m*.03;let a=0,b=x.length-1;while(a<b&&Math.abs(x[a])<th)a++;while(b>a&&Math.abs(x[b])<th)b--;return x.slice(Math.max(0,a-400),b+800)}
+function shape(x,fmax,deco){let y=zero(x,'hp',deco?70:140);if(!deco){const e=new Float32Array(y.length);for(let i=1;i<y.length;i++)e[i]=y[i]-.75*y[i-1];y=e}return level(zero(y,'lp',fmax))}
+function say(t){
+  if(!window.VoixFR)return null;
+  t=t.replace(/[’‘]/g,"'").replace(/[“”«»]/g,'"').replace(/œ/g,'oe').replace(/Œ/g,'Oe').replace(/…/g,'...').replace(/[–—]/g,', ').replace(/[^\x20-\xff]/g,' ').trim();
+  if(!t)return null;
+  const b=VoixFR.speak(t,{rawdata:'default',speed:+$('speed').value,pitch:+$('pitch').value});if(!b||b.byteLength<200)return null;
+  const s=new Int16Array(b.slice(44,44+((b.byteLength-44)&~1)));return trim(Float32Array.from(s,v=>v/32768));
+}
+/* ---------- Calcul du disque ---------- */
+let own=null,cur=null,ttsKey='',ttsBuf=null,labKey='',labImg=null;
+const val=(i)=>{const e=$(i),x=parseFloat(e.value);return Number.isFinite(x)?Math.min(+e.max||1e9,Math.max(+e.min||0,x)):+e.defaultValue};
+const picked=n=>document.querySelector(`input[name=${n}]:checked`).value;
+function voice(){
+  if(picked('src')==='own')return own;
+  const k=[$('phrase').value,$('speed').value,$('pitch').value,!!window.VoixFR].join('|');if(k!==ttsKey){ttsKey=k;ttsBuf=say($('phrase').value)}return ttsBuf;
+}
+function compute(){
+  const deco=picked('mode')==='deco',fine=$('noz').value==='0.2',R=$('diam').value/2,T=val('thick'),hole=val('hole'),rpm=+$('rpm').value,lab=Math.min(50,R*.4);
+  const g=deco?{w:1.1,bot:.3,dep:.6,amp:.85,ridge:.6,wl:3.5,step:.4}:fine?{w:.4,bot:.06,dep:.28,amp:.07,ridge:.3,wl:.4,step:.1}:{w:.7,bot:.1,dep:.4,amp:.1,ridge:.5,wl:.8,step:.16};
+  const pitch=g.w+2*g.amp+g.ridge,r0=R-4-g.w/2-g.amp,maxT=Math.floor((r0-lab-4)/pitch),raw=voice(),warn=[],tt=60/rpm;
+  const gap=deco?.25:.6;let len=raw?raw.length/SR:1.5,want=+$('rep').value,cap=(maxT-1)*tt,rep=Math.max(1,Math.min(want,Math.floor((cap+gap)/(len+gap))));
+  if(raw&&len>cap)warn.push(`Le message dure ${fr(len,1)} s et la place ne suffit que pour ${fr(cap,1)} s : la fin est coupée. Prenez un disque plus grand, une vitesse plus lente ou une phrase plus courte.`);
+  else if(want<99&&rep<want)warn.push(`Il n'y a la place que pour ${rep} fois le message.`);
+  const dur=Math.min(cap,rep*len+(rep-1)*gap),turns=Math.max(2,Math.min(maxT,Math.ceil(dur/tt+1))),lead=(turns*tt-dur)/2;
+  const N=360*Math.ceil(TAU*r0/g.step/360),v=r=>TAU*r*rpm/60,f0=v(r0)/g.wl,f1=v(r0-pitch*turns)/g.wl,sig=raw?shape(raw,f1,deco):null;
+  const mod=i=>{if(!sig)return 0;let t=i/N*tt-lead;if(t<0||t>dur)return 0;t%=len+gap;const x=t*SR,k=Math.floor(x);if(k+1>=sig.length)return 0;const e=Math.min(1,k/300,(sig.length-1-k)/300);return g.amp*e*(sig[k]+(sig[k+1]-sig[k])*(x-k))};
+  const disc=buildDisc({...g,R,T,hole,lab,pitch,r0,N,turns,mod,fill:$('fill').checked,sp:g.w+g.ridge});
+  const lk=[$('phrase').value,$('sub').value,$('font').value,lab,hole].join('|');if(lk!==labKey){labKey=lk;labImg=drawLabel($('phrase').value,$('sub').value,$('font').value,lab,hole)}
+  const text=buildText(labImg,T-.2,T+val('relief'));
+  if(labImg.min<4.5)warn.push('Le texte de l\'étiquette est très petit : raccourcissez-le ou prenez une buse de 0,2 mm.');
+  cur={disc,text,raw,sig,deco,R,T,r0,f0,f1,turns,rpm,lab,rep,lead,tt,pitch,fine};
+  const mb=(168+50*(disc.nt+text.nt))/1e6,F=x=>fr(Math.round(x/50)*50);
+  $('dl').innerHTML=[['Message',raw?fr(len,1)+' s, '+rep+' fois':'aucun son'],['Tours gravés',turns],['Taille',fr(2*R/10,1)+' cm × '+fr(T+val('relief'),1)+' mm'],['Fichier STL',fr(mb)+' Mo']].map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
+  $('verdict').textContent=!raw?(picked('src')==='own'?'Enregistrez ou importez votre voix pour graver le sillon.':window.VoixFR?'Écrivez une phrase pour graver le sillon.':'Chargement de la voix de synthèse…'):deco?'Le sillon dessine la forme de la voix, visible à l\'œil. Ce disque ne se lit pas sur une platine.':`Sons graves et médiums jusqu'à ${F(f1)} Hz environ. ${f1<900?'Voix très sourde, paroles difficiles à comprendre.':f1<1800?'Voix étouffée, phrase reconnaissable surtout si on la connaît.':'Voix imprimée la plus claire possible, avec du souffle.'}`;
+  $('modemsg').textContent=deco?'Grandes ondulations bien visibles, facile à imprimer. Le sillon n\'est coloré que dans l\'aperçu.':'Sillon fin en V, à lire avec un vieux diamant. Il n\'est coloré de près que pour l\'aperçu.';
+  $('warn').textContent=warn.join(' ');$('zc').textContent=fr(T,1)+' mm';
+  $('play1').disabled=!raw;$('play2').disabled=!sig||deco;$('go').disabled=$('go1').disabled=!raw;$('go2').disabled=!text.nt;
+  upload();draw();
+}
+/* ---------- Aperçu WebGL ---------- */
+const cv=$('cv'),gl=cv.getContext('webgl2',{antialias:true,alpha:true,premultipliedAlpha:true});
+let prog,U={},buf=[],cam={yaw:-.35,pitch:.95,d:0,x:0,y:0},view='all',spin=0,spinning=0;
+if(gl){
+  const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(o));return o};
+  prog=gl.createProgram();
+  gl.attachShader(prog,sh(gl.VERTEX_SHADER,`#version 300 es
+in vec3 p;uniform mat4 m;uniform float s;uniform vec3 off;out vec3 w,o;void main(){o=p;float c=cos(s),n=sin(s);w=vec3(p.x*c-p.y*n,p.x*n+p.y*c,p.z)-off;gl_Position=m*vec4(w,1.);}`));
+  gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,`#version 300 es
+precision highp float;in vec3 w,o;uniform vec3 col,eye,hot;uniform vec4 zone;uniform vec3 off;out vec4 f;
+float hs(float x){return fract(sin(x*91.7)*437.5);}
+void main(){vec3 n=normalize(cross(dFdx(w),dFdy(w)));vec3 V=normalize(eye-w);if(dot(n,V)<0.)n=-n;
+float r=length(o.xy),mm=max(length(dFdx(w)),length(dFdy(w)));float g=step(zone.x,r)*step(r,zone.y)*step(zone.z,o.z)*smoothstep(.06*zone.w,.28*zone.w,mm);
+n=normalize(mix(n,vec3(0,0,1),g));vec3 L=normalize(vec3(-.45,.55,.8)),H=normalize(L+V);
+float dif=.42+.62*max(dot(n,L),0.),sp=pow(max(dot(n,H),0.),40.)*.35;
+vec3 P=w+off;vec3 T=normalize(vec3(-P.y,P.x,0.));float th=dot(T,H);float an=pow(max(1.-th*th,0.),90.)*.5;float th2=dot(T,normalize(vec3(.7,-.3,.5)+V));an+=pow(max(1.-th2*th2,0.),120.)*.22;
+float ring=.8+.4*mix(hs(floor(r*.9)),hs(floor(r*.9)+1.),fract(r*.9));
+float near=1.-smoothstep(.06*zone.w,.28*zone.w,mm),deep=step(zone.x,r)*step(r,zone.y)*smoothstep(.02,.3,-w.z)*step(.5,n.z+.3);
+vec3 c=mix(col+.05*near,hot*.95,deep*near*.85)*dif*mix(1.,ring,g)+sp*(1.-g)+an*g*ring;
+f=vec4(pow(c,vec3(.92)),1.);}`));
+  gl.linkProgram(prog);gl.useProgram(prog);for(const u of['hot','m','s','off','col','eye','zone'])U[u]=gl.getUniformLocation(prog,u);
+  buf=[0,1].map(()=>{const a=gl.createVertexArray(),v=gl.createBuffer(),e=gl.createBuffer();gl.bindVertexArray(a);gl.bindBuffer(gl.ARRAY_BUFFER,v);const l=gl.getAttribLocation(prog,'p');gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,3,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,e);return{a,v,e,n:0}});
+  gl.enable(gl.DEPTH_TEST);
+}
+function upload(){if(!gl)return;[cur.disc,cur.text].forEach((m,i)=>{const b=buf[i];gl.bindVertexArray(b.a);gl.bindBuffer(gl.ARRAY_BUFFER,b.v);gl.bufferData(gl.ARRAY_BUFFER,m.v.subarray(0,m.nv*3),gl.STATIC_DRAW);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,m.t.subarray(0,m.nt*3),gl.STATIC_DRAW);b.n=m.nt*3});if(!cam.d)setView(view)}
+const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);
+function setView(v){
+  view=v;document.querySelector('#stage h1').style.color=v==='all'?'':'#fff';document.querySelectorAll('#views button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));if(!cur)return;
+  const asp=Math.min(1,cv.clientWidth/cv.clientHeight||1);spin=0;
+  if(v==='all')cam={yaw:-.35,pitch:.95,d:cur.R*3.75/asp,x:0,y:0};
+  if(v==='label')cam={yaw:0,pitch:1.35,d:cur.lab*3.7/asp,x:0,y:0};
+  if(v==='groove'){const a=((cur.lead+.35)/cur.tt)%1*TAU,r=cur.r0-cur.pitch*((cur.lead+.35)/cur.tt)-cur.pitch;cam={yaw:a+Math.PI/2+.35,pitch:1.1,d:(cur.deco?55:cur.fine?14:22),x:r*Math.cos(a),y:r*Math.sin(a)}}
+  draw();
+}
+let raf=0;function draw(){if(!raf)raf=requestAnimationFrame(paint)}
+function paint(now){
+  raf=0;if(!gl||!cur)return;const D=Math.min(devicePixelRatio||1,2),w=Math.round(cv.clientWidth*D),h=Math.round(cv.clientHeight*D);if(!w||!h)return;if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
+  if(spinning){spin=-(performance.now()-spinning)/1000*cur.rpm/60*TAU}
+  const{yaw,pitch,d}=cam,cp=Math.cos(pitch),sp=Math.sin(pitch),cy=Math.cos(yaw),sy=Math.sin(yaw);
+  const X=[cy,sy,0],Z=[sy*cp,-cy*cp,sp],Y=[-sy*sp,cy*sp,cp],e=Z.map(q=>q*d),dt=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+  const fl=1/Math.tan(.33),n=d*.05,f=d*3+400,A=(f+n)/(n-f),B=2*f*n/(n-f),ax=fl*h/w;
+  const M=[X[0]*ax,Y[0]*fl,A*Z[0],-Z[0],X[1]*ax,Y[1]*fl,A*Z[1],-Z[1],X[2]*ax,Y[2]*fl,A*Z[2],-Z[2],0,0,A*-d+B,d];
+  gl.viewport(0,0,w,h);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  gl.uniformMatrix4fv(U.m,false,M);gl.uniform1f(U.s,spin);const off=[cam.x,cam.y,cur.T];gl.uniform3fv(U.off,off);gl.uniform3fv(U.eye,e);gl.uniform4f(U.zone,cur.disc.rIn,cur.r0+1.5,cur.T-1,cur.deco?4:1);gl.uniform3fv(U.hot,hex($('ct').value));
+  [['cd',0],['ct',1]].forEach(([c,i])=>{if(!buf[i].n)return;gl.uniform3fv(U.col,hex($(c).value));if(i)gl.uniform4f(U.zone,1e6,0,0,0);gl.bindVertexArray(buf[i].a);gl.drawElements(gl.TRIANGLES,buf[i].n,gl.UNSIGNED_INT,0)});
+  if(spinning)draw();
+}
+const pts=new Map();let pinch=0;
+cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);pinch=0};
+cv.onpointerup=cv.onpointercancel=e=>{pts.delete(e.pointerId);pinch=0};
+const zoom=k=>{cam.d=Math.min(1200,Math.max(5,cam.d*k));draw()};
+cv.onpointermove=e=>{
+  const o=pts.get(e.pointerId);if(!o)return;const dx=e.clientX-o[0],dy=e.clientY-o[1];pts.set(e.pointerId,[e.clientX,e.clientY]);
+  const pan=(dx,dy)=>{const k=cam.d*.69/cv.clientHeight,c=Math.cos(cam.yaw),s=Math.sin(cam.yaw);cam.x+=(-dx*c-dy*s)*k;cam.y+=(-dx*s+dy*c)*k};
+  if(pts.size===2){const[a,b]=[...pts.values()],q=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)zoom(pinch/q);pinch=q;pan(dx/2,dy/2)}
+  else if(e.shiftKey||e.buttons===2)pan(dx,dy);else{cam.yaw-=dx*.007;cam.pitch=Math.max(-1.5,Math.min(1.55,cam.pitch+dy*.007))}draw();
+};
+cv.oncontextmenu=e=>e.preventDefault();cv.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(e.deltaY*.0012))},{passive:false});
+const ro=new ResizeObserver(()=>{if(cur&&view==='all')setView('all');else draw()});ro.observe(cv);
+document.querySelectorAll('#views button').forEach(b=>b.onclick=()=>setView(b.dataset.v));
+/* ---------- Écoute, enregistrement ---------- */
+let ac=null;const audio=()=>ac||(ac=new(window.AudioContext||window.webkitAudioContext)());
+const pl=$('player');let btn0=null,url='';
+function idle(){btn0=null;spinning=0;spin=0;$('play1').textContent='Écouter la voix';$('play2').textContent='Écouter le rendu estimé';draw()}
+function stop(){pl.pause();idle()}
+/* Fichier WAV 16 bits, au volume maximal, lu par le lecteur du navigateur */
+function wav(x){
+  let m=1e-6;for(const v of x)m=Math.max(m,Math.abs(v));const n=x.length,d=new DataView(new ArrayBuffer(44+2*n)),w=(o,t)=>{for(let i=0;i<t.length;i++)d.setUint8(o+i,t.charCodeAt(i))};
+  w(0,'RIFF');d.setUint32(4,36+2*n,true);w(8,'WAVEfmt ');d.setUint32(16,16,true);d.setUint16(20,1,true);d.setUint16(22,1,true);d.setUint32(24,SR,true);d.setUint32(28,SR*2,true);d.setUint16(32,2,true);d.setUint16(34,16,true);w(36,'data');d.setUint32(40,2*n,true);
+  for(let i=0;i<n;i++)d.setInt16(44+2*i,x[i]/m*31000,true);return new Blob([d.buffer],{type:'audio/wav'});
+}
+async function play(x,btn){
+  const was=btn0===btn;stop();if(was)return;btn0=btn;btn.textContent='Arrêter';
+  if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(wav(x));pl.src=url;pl.hidden=false;pl.volume=1;pl.muted=false;$('sndmsg').textContent='';
+  try{await pl.play();$('sndmsg').textContent='Lecture en cours. Si vous n\'entendez rien, vérifiez le volume de l\'appareil et que l\'onglet n\'est pas en sourdine.'}
+  catch(e){if(e?.name==='AbortError')return;idle();$('sndmsg').textContent='Le navigateur a bloqué la lecture. Appuyez sur le bouton de lecture du lecteur ci-dessus.'}
+}
+pl.onplaying=()=>{if(view!=='groove'&&!matchMedia('(prefers-reduced-motion:reduce)').matches){spinning=performance.now();draw()}};
+pl.onended=idle;pl.onpause=()=>{if(!pl.ended&&btn0)idle()};pl.onerror=()=>{if(!pl.src)return;idle();$('sndmsg').textContent='Ce navigateur n\'a pas pu lire le son.'};
+$('play1').onclick=e=>play(cur.raw,e.currentTarget);
+$('play2').onclick=e=>{const pad=SR*.4|0,x=new Float32Array(cur.sig.length+2*pad);let r=0;for(let i=0;i<x.length;i++){const n=Math.random()*2-1;r=r*.985+n*.015;x[i]=(cur.sig[i-pad]||0)*.5+n*.035+r*.35+(Math.random()<.0004?n*.4:0)}play(zero(x,'lp',Math.max(cur.f1*1.6,1500)),e.currentTarget)};
+async function take(blob){
+  try{const b=await audio().decodeAudioData(await blob.arrayBuffer()),n=Math.max(1,Math.ceil(Math.min(b.duration,120)*SR)),oc=new OfflineAudioContext(1,n,SR),s=oc.createBufferSource();s.buffer=b;s.connect(oc.destination);s.start();own=trim((await oc.startRendering()).getChannelData(0));$('ownmsg').textContent=`Son prêt : ${fr(own.length/SR,1)} s.`;compute()}
+  catch{$('ownmsg').textContent='Ce son n\'a pas pu être lu. Essayez un fichier MP3 ou WAV.'}
+}
+let mr=null;
+$('rec').onclick=async()=>{
+  if(mr){mr.stop();return}
+  try{const st=await navigator.mediaDevices.getUserMedia({audio:true}),ch=[];mr=new MediaRecorder(st);mr.ondataavailable=e=>ch.push(e.data);mr.onstop=()=>{st.getTracks().forEach(t=>t.stop());const ty=mr.mimeType;mr=null;$('rec').textContent='Enregistrer';take(new Blob(ch,{type:ty}))};mr.start();$('rec').textContent='Arrêter l\'enregistrement';$('ownmsg').textContent='Enregistrement en cours : dites votre phrase.'}
+  catch{mr=null;$('ownmsg').textContent='Le micro n\'est pas accessible ici. Enregistrez-vous avec votre téléphone, puis importez le fichier.'}
+};
+$('imp').onclick=()=>$('file').click();$('file').onchange=e=>{if(e.target.files[0])take(e.target.files[0]);e.target.value=''};
+/* ---------- Téléchargement ---------- */
+const dlp=window.claude?.use?window.claude.use('downloads').catch(()=>null):null;
+async function save(ms,suffix){
+  const slug=($('phrase').value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40)||'message').toLowerCase(),name=`vinyle-${slug}${suffix}.stl`,blob=new Blob([stl(ms)],{type:'model/stl'});
+  if(!dlp){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),6e4);$('msg').textContent='Fichier créé : '+name;return}
+  $('msg').textContent='Préparation du fichier…';
+  const d=await dlp;if(!d){$('msg').textContent='Le téléchargement n\'est pas possible dans cette vue. Ouvrez la page dans un navigateur, connecté à votre compte.';return}
+  try{await d.save({filename:name,data:blob});$('msg').textContent='Fichier enregistré : '+name}catch(e){$('msg').textContent=e?.code==='declined'?'Téléchargement annulé.':e?.code==='rate_limited'?'Une demande est déjà ouverte. Réessayez dans un instant.':'Le fichier n\'a pas pu être enregistré. Essayez depuis un navigateur sur ordinateur.'}
+}
+$('go').onclick=()=>save([cur.disc,cur.text],'');$('go1').onclick=()=>save([cur.disc],'-disque');$('go2').onclick=()=>save([cur.text],'-texte');
+/* ---------- Champs ---------- */
+const ids=['phrase','speed','pitch','diam','rpm','noz','rep','sub','font','cd','ct','thick','relief','hole','fill','src-tts','src-own','mode-play','mode-deco'],KEY='atelier-vinyle';
+try{const s=JSON.parse(localStorage.getItem(KEY)||'{}');for(const i of ids)if(i in s){const e=$(i);if(/checkbox|radio/.test(e.type))e.checked=s[i];else{e.value=s[i];if(e.tagName==='SELECT'&&e.selectedIndex<0)e.value=[...e.options].find(o=>o.defaultSelected)?.value??e.options[0].value}}}catch{}
+let tm=0;const show=()=>{const o=picked('src')==='own';$('tts').hidden=o;$('own').hidden=!o};
+addEventListener('input',e=>{if(!ids.includes(e.target.id))return;show();try{localStorage.setItem(KEY,JSON.stringify(Object.fromEntries(ids.map(i=>[i,/checkbox|radio/.test($(i).type)?$(i).checked:$(i).value]))))}catch{}
+  if(/^c[dt]$/.test(e.target.id)){draw();return}clearTimeout(tm);tm=setTimeout(()=>{stop();const v=view;if(e.target.name==='mode')$('rep').value=e.target.value==='deco'?'99':'3';compute();if(/diam|noz|mode|rpm/.test(e.target.id))setView(v)},e.target.id==='phrase'||e.target.id==='sub'?350:120)});
+show();compute();if(!gl)$('verdict').textContent+=' L\'aperçu 3D n\'est pas disponible dans ce navigateur, mais le fichier peut être créé.';
+{const s=document.createElement('script');s.src='voix.js';s.onload=compute;s.onerror=()=>{$('verdict').textContent='La voix de synthèse n\'a pas pu être chargée. Utilisez « Ma voix ».'};setTimeout(()=>document.body.append(s),60)}
+
+window.__t={get cur(){return cur},stl};
+}</script></body></html>
